@@ -17,8 +17,11 @@ const onRenderClient: OnRenderClientAsync = async (
 ): ReturnType<OnRenderClientAsync> => {
   // Workaround for https://github.com/vikejs/vike-vue/pull/178#issuecomment-2285852251b
   pageContext._configViaHook ??= {}
+  const container = document.getElementById('app')!
+  // Whether the page was [Server-Side Rendered](https://vike.dev/ssr). If it wasn't, then the head settings were rendered without the values set on the client-side, e.g. by +data.client.js
+  const isSSR = pageContext.isHydration && container.innerHTML !== ''
   // Workaround for https://github.com/vikejs/vike-vue/issues/181
-  pageContext._headAlreadySetWrapper = { val: pageContext.isHydration }
+  pageContext._headAlreadySetWrapper = { val: isSSR }
 
   // Or eventually use https://github.com/vikejs/vike/issues/1776
   pageContext.isRenderingHead = undefined
@@ -26,7 +29,6 @@ const onRenderClient: OnRenderClientAsync = async (
   if (!app) {
     // First rendering/hydration
 
-    const container = document.getElementById('app')!
     const ssr = container.innerHTML !== ''
     const res = await createVueApp(pageContext, ssr, 'Page')
     changePage = res.changePage
@@ -42,7 +44,7 @@ const onRenderClient: OnRenderClientAsync = async (
     await changePage!(pageContext)
   }
 
-  if (!pageContext.isHydration) {
+  if (!isSSR) {
     pageContext._headAlreadySetWrapper!.val = true
     applyHead(pageContext)
   }

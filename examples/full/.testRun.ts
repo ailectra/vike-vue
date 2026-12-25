@@ -61,6 +61,10 @@ function testRun(cmd: `pnpm run ${'dev' | 'preview'}`) {
       const body = await page.textContent('body')
       expect(body).toContain(text)
     })
+    test('title set on the client-side upon first render without SSR', async () => {
+      await page.goto(getServerUrl() + url)
+      await expectTitle(await page.evaluate(() => `No SSR (${navigator.language})`))
+    })
     test('Switch between SSR and non-SSR page', async () => {
       let body: string | null
       const t1 = textNoSSR
